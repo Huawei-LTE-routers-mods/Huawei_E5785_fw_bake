@@ -14,9 +14,12 @@ mkdir /dev/net && busyboxx mknod /dev/net/tun c 10 200
 mkdir -p /data/userdata/ussd
 chown 1000:1000 /data/userdata/ussd
 
-g_bAtDataLocked=`grep -w -m1 "g_bAtDataLocked" /proc/kallsyms`
-addr=0x${g_bAtDataLocked:0:8}
-dd if=/dev/zero of=/dev/kmem bs=1 seek=$((addr)) count=4
+# Clear AT datalock. Stock kernels are built without CONFIG_DEVKMEM, so the
+# old /dev/kmem dd here was a silent no-op (it just created a regular file at
+# /dev/kmem). The datalock kernel module does this portably; build it from
+# https://github.com/depau/e5785-resources (datalock/) and install it as
+# /system/etc/datalock_patch.ko.
+[ -f /system/etc/datalock_patch.ko ] && /system/bin/insmod /system/etc/datalock_patch.ko
 
 for FILE in /etc/autorun.d/*.sh; do
     /bin/sh "$FILE"
